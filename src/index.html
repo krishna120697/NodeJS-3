@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Concurrent Ticket Booking System</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a2a6c, #b21f1f, #fdbb2d);
+            color: #333;
+            line-height: 1.6;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        h1 {
+            color: #1a2a6c;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            color: #666;
+            font-size: 1.2rem;
+        }
+        
+        .api-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        
+        .endpoints {
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .endpoint {
+            margin-bottom: 25px;
+            padding: 15px;
+            border-radius: 8px;
+            background: white;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        .method {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 4px;
+            color: white;
+            font-weight: bold;
+            margin-right: 10px;
+        }
+        
+        .get { background: #4CAF50; }
+        .post { background: #2196F3; }
+        .delete { background: #F44336; }
+        
+        .path {
+            font-weight: bold;
+            color: #555;
+        }
+        
+        .description {
+            margin: 10px 0;
+            color: #666;
+        }
+        
+        .demo {
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .seats-layout {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 15px;
+            margin-top: 20px;
+            justify-content: center;
+        }
+        
+        .seat {
+            width: 70px;
+            height: 70px;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-weight: bold;
+            position: relative;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            transition: transform 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .seat:hover {
+            transform: translateY(-5px);
+        }
+        
+        .available { background: #4CAF50; }
+        .locked { background: #FF9800; }
+        .booked { background: #F44336; }
+        
+        .seat-number {
+            font-size: 1.2rem;
+        }
+        
+        .seat-status {
+            font-size: 0.8rem;
+            margin-top: 5px;
+        }
+        
+        .controls {
+            margin-top: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        button {
+            padding: 10px 15px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.3s ease;
+        }
+        
+        .btn-get { background: #4CAF50; color: white; }
+        .btn-post { background: #2196F3; color: white; }
+        .btn-delete { background: #F44336; color: white; }
+        
+        button:hover {
+            opacity: 0.9;
+        }
+        
+        .response {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f8f8;
+            border-radius: 8px;
+            border-left: 4px solid #2196F3;
+            font-family: monospace;
+            white-space: pre-wrap;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #555;
+        }
+        
+        select, input {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        
+        .timer {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            font-size: 0.7rem;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px;
+            border-radius: 5px;
+            color: white;
+            background: #4CAF50;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2);
+            display: none;
+            z-index: 1000;
+        }
+        
+        .error {
+            background: #F44336;
+        }
+        
+        .concurrent-demo {
+            margin-top: 20px;
+            padding: 15px;
+            background: white;
+            border-radius: 8px;
+        }
+        
+        @media (max-width: 768px) {
+            .api-container {
+                grid-template-columns: 1fr;
+            }
+            
+            .seats-layout {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Concurrent Ticket Booking System</h1>
+            <p class="subtitle">Seat Locking and Confirmation Mechanism</p>
+        </header>
+        
+        <div class="api-container">
+            <div class="endpoints">
+                <h2>API Endpoints</h2>
+                
+                <div class="endpoint">
+                    <div>
+                        <span class="method get">GET</span>
+                        <span class="path">/seats</span>
+                    </div>
+                    <p class="description">Retrieve all seats and their current status</p>
+                    <pre>Response: Object with seat statuses</pre>
+                </div>
+                
+                <div class="endpoint">
+                    <div>
+                        <span class="method post">POST</span>
+                        <span class="path">/lock/:seatId</span>
+                    </div>
+                    <p class="description">Lock a seat for 1 minute to allow booking confirmation</p>
+                    <pre>Response: { message: "Seat X locked successfully. Confirm within 1 minute." }</pre>
+                </div>
+                
+                <div class="endpoint">
+                    <div>
+                        <span class="method post">POST</span>
+                        <span class="path">/confirm/:seatId</span>
+                    </div>
+                    <p class="description">Confirm booking for a locked seat</p>
+                    <pre>Response: { message: "Seat X booked successfully!" }</pre>
+                    <pre>Error: { message: "Seat is not locked and cannot be booked" }</pre>
+                </div>
+                
+                <div class="concurrent-demo">
+                    <h3>Concurrent Request Demo</h3>
+                    <p>Simulate multiple users trying to book the same seat:</p>
+                    <div class="form-group">
+                        <label for="concurrentSeat">Seat Number:</label>
+                        <select id="concurrentSeat">
+                            <option value="1">Seat 1</option>
+                            <option value="2">Seat 2</option>
+                            <option value="3">Seat 3</option>
+                            <option value="4">Seat 4</option>
+                            <option value="5">Seat 5</option>
+                        </select>
+                    </div>
+                    <button class="btn-post" onclick="simulateConcurrentRequests()">Simulate Concurrent Requests</button>
+                </div>
+            </div>
+            
+            <div class="demo">
+                <h2>Interactive Demo</h2>
+                
+                <div class="controls">
+                    <button class="btn-get" onclick="getAllSeats()">Get All Seats</button>
+                    
+                    <div class="form-group">
+                        <label for="seatId">Seat Number:</label>
+                        <select id="seatId">
+                            <option value="1">Seat 1</option>
+                            <option value="2">Seat 2</option>
+                            <option value="3">Seat 3</option>
+                            <option value="4">Seat 4</option>
+                            <option value="5">Seat 5</option>
+                        </select>
+                    </div>
+                    
+                    <div style="display: flex; gap: 10px;">
+                        <button class="btn-post" onclick="lockSeat()">Lock Seat</button>
+                        <button class="btn-post" onclick="confirmSeat()">Confirm Seat</button>
+                    </div>
+                </div>
+                
+                <div class="response" id="response">
+                    // Response will appear here
+                </div>
+                
+                <h3 style="margin-top: 20px;">Seat Layout</h3>
+                <div class="seats-layout" id="seatsLayout">
+                    <!-- Seats will be rendered here -->
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="notification" id="notification">
+        Operation completed successfully!
+    </div>
+
+    <script>
+        // Sample initial data
+        let seats = {
+            1: { status: "available", lockedAt: null, timer: null },
+            2: { status: "available", lockedAt: null, timer: null },
+            3: { status: "available", lockedAt: null, timer: null },
+            4: { status: "available", lockedAt: null, timer: null },
+            5: { status: "available", lockedAt: null, timer: null }
+        };
+        
+        // Render the initial seat layout
+        renderSeats();
+        
+        function renderSeats() {
+            const container = document.getElementById('seatsLayout');
+            container.innerHTML = '';
+            
+            for (let i = 1; i <= 5; i++) {
+                const seat = seats[i];
+                const seatEl = document.createElement('div');
+                seatEl.className = `seat ${seat.status}`;
+                seatEl.innerHTML = `
+                    <div class="seat-number">${i}</div>
+                    <div class="seat-status">${seat.status}</div>
+                    ${seat.status === 'locked' ? `<div class="timer" id="timer-${i}">60</div>` : ''}
+                `;
+                
+                // Add click event to select the seat
+                seatEl.addEventListener('click', () => {
+                    document.getElementById('seatId').value = i;
+                });
+                
+                container.appendChild(seatEl);
+            }
+            
+            // Update timers for locked seats
+            updateTimers();
+        }
+        
+        function updateTimers() {
+            for (let i = 1; i <= 5; i++) {
+                if (seats[i].status === 'locked') {
+                    const timerEl = document.getElementById(`timer-${i}`);
+                    if (timerEl) {
+                        const elapsed = Math.floor((Date.now() - seats[i].lockedAt) / 1000);
+                        const remaining = 60 - elapsed;
+                        timerEl.textContent = remaining;
+                        
+                        if (remaining <= 0) {
+                            // Auto-release the lock
+                            clearTimeout(seats[i].timer);
+                            seats[i].status = 'available';
+                            seats[i].lockedAt = null;
+                            seats[i].timer = null;
+                            renderSeats();
+                            showNotification(`Seat ${i} lock expired`, true);
+                        }
+                    }
+                }
+            }
+        }
+        
+        // Update timers every second
+        setInterval(updateTimers, 1000);
+        
+        function showNotification(message, isError = false) {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+            notification.className = isError ? 'notification error' : 'notification';
+            notification.style.display = 'block';
+            
+            setTimeout(() => {
+                notification.style.display = 'none';
+            }, 3000);
+        }
+        
+        function getAllSeats() {
+            document.getElementById('response').textContent = JSON.stringify(seats, null, 2);
+            showNotification('All seats retrieved successfully');
+        }
+        
+        function lockSeat() {
+            const seatId = parseInt(document.getElementById('seatId').value);
+            const seat = seats[seatId];
+            
+            if (seat.status === 'available') {
+                // Lock the seat
+                seat.status = 'locked';
+                seat.lockedAt = Date.now();
+                
+                // Set timeout to automatically release the lock after 1 minute
+                seat.timer = setTimeout(() => {
+                    if (seat.status === 'locked') {
+                        seat.status = 'available';
+                        seat.lockedAt = null;
+                        renderSeats();
+                        showNotification(`Seat ${seatId} lock expired`, true);
+                    }
+                }, 60000);
+                
+                renderSeats();
+                document.getElementById('response').textContent = JSON.stringify({
+                    message: `Seat ${seatId} locked successfully. Confirm within 1 minute.`
+                }, null, 2);
+                
+                showNotification(`Seat ${seatId} locked successfully`);
+            } else if (seat.status === 'locked') {
+                document.getElementById('response').textContent = JSON.stringify({
+                    message: `Seat ${seatId} is already locked`
+                }, null, 2);
+                
+                showNotification(`Seat ${seatId} is already locked`, true);
+            } else {
+                document.getElementById('response').textContent = JSON.stringify({
+                    message: `Seat ${seatId} is already booked`
+                }, null, 2);
+                
+                showNotification(`Seat ${seatId} is already booked`, true);
+            }
+        }
+        
+        function confirmSeat() {
+            const seatId = parseInt(document.getElementById('seatId').value);
+            const seat = seats[seatId];
+            
+            if (seat.status === 'locked') {
+                // Confirm the booking
+                clearTimeout(seat.timer);
+                seat.status = 'booked';
+                seat.lockedAt = null;
+                seat.timer = null;
+                
+                renderSeats();
+                document.getElementById('response').textContent = JSON.stringify({
+                    message: `Seat ${seatId} booked successfully!`
+                }, null, 2);
+                
+                showNotification(`Seat ${seatId} booked successfully`);
+            } else if (seat.status === 'available') {
+                document.getElementById('response').textContent = JSON.stringify({
+                    message: "Seat is not locked and cannot be booked"
+                }, null, 2);
+                
+                showNotification("Seat is not locked and cannot be booked", true);
+            } else {
+                document.getElementById('response').textContent = JSON.stringify({
+                    message: `Seat ${seatId} is already booked`
+                }, null, 2);
+                
+                showNotification(`Seat ${seatId} is already booked`, true);
+            }
+        }
+        
+        function simulateConcurrentRequests() {
+            const seatId = parseInt(document.getElementById('concurrentSeat').value);
+            
+            // Reset the seat to available for demo
+            clearTimeout(seats[seatId].timer);
+            seats[seatId].status = 'available';
+            seats[seatId].lockedAt = null;
+            seats[seatId].timer = null;
+            
+            renderSeats();
+            
+            document.getElementById('response').textContent = "Simulating concurrent requests for seat " + seatId + "...";
+            
+            // Simulate first user locking the seat
+            setTimeout(() => {
+                if (seats[seatId].status === 'available') {
+                    seats[seatId].status = 'locked';
+                    seats[seatId].lockedAt = Date.now();
+                    renderSeats();
+                    document.getElementById('response').textContent += "\nUser 1 locked seat " + seatId;
+                }
+            }, 500);
+            
+            // Simulate second user trying to lock the same seat
+            setTimeout(() => {
+                if (seats[seatId].status === 'locked') {
+                    document.getElementById('response').textContent += "\nUser 2 failed to lock seat " + seatId + " (already locked)";
+                }
+            }, 1000);
+            
+            // Simulate first user confirming the seat
+            setTimeout(() => {
+                if (seats[seatId].status === 'locked') {
+                    seats[seatId].status = 'booked';
+                    seats[seatId].lockedAt = null;
+                    renderSeats();
+                    document.getElementById('response').textContent += "\nUser 1 confirmed booking for seat " + seatId;
+                }
+            }, 1500);
+            
+            // Simulate third user trying to book the already booked seat
+            setTimeout(() => {
+                if (seats[seatId].status === 'booked') {
+                    document.getElementById('response').textContent += "\nUser 3 failed to book seat " + seatId + " (already booked)";
+                }
+            }, 2000);
+        }
+    </script>
+</body>
+</html>
